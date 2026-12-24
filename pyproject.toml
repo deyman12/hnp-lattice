@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hnp-lattice"
-version = "1.0.0"
+version = "1.0.1"
 description = "Hidden Number Problem lattice attack: recover your own secp256k1 key from signatures with biased nonces, using exact pure-Python LLL."
 readme = "README.md"
 license = { text = "MIT" }

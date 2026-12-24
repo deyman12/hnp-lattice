@@ -101,7 +101,7 @@ def make_biased_signatures(priv, count, bound, label="hnp-demo", seed=None):
     (or passed in) for audit and demonstration. The message hashes
     are fixed strings, so a run is reproducible given a seed.
     """
-    rng = secrets.SystemRandom() if seed is None else _SeededRandom(seed)
+    rng = _SystemRandom() if seed is None else _SeededRandom(seed)
     sigs = []
     for i in range(count):
         z = int.from_bytes(
@@ -110,6 +110,17 @@ def make_biased_signatures(priv, count, bound, label="hnp-demo", seed=None):
         r, s = ecdsa_sign(priv, z, k)
         sigs.append((r, s, z))
     return sigs
+
+
+class _SystemRandom:
+    """Cryptographic randbelow stand-in backed by secrets.randbelow.
+
+    secrets.SystemRandom has no public randbelow method (only the
+    private _randbelow), so the unseeded path needs this adapter.
+    """
+
+    def randbelow(self, n):
+        return secrets.randbelow(n)
 
 
 class _SeededRandom:

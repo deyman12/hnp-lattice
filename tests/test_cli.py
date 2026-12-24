@@ -28,6 +28,33 @@ class TestCLI(unittest.TestCase):
         self.assertIn("recovered key matches signer: True", result.stdout)
         self.assertIn("verified against all signatures: True", result.stdout)
 
+    def test_demo_no_seed(self):
+        # Regression test for v1.0.1: demo without --seed used to
+        # crash with AttributeError (SystemRandom has no randbelow).
+        result = run_cli("demo", "--bound-bits", "64", "--sigs", "4")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("recovered key matches signer: True", result.stdout)
+        self.assertIn("verified against all signatures: True", result.stdout)
+
+    def test_generate_no_seed_round_trip(self):
+        # Regression test for v1.0.1: generate without --seed used to
+        # crash the same way as demo.
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = str(Path(tmp) / "sigs.json")
+            gen = run_cli("generate", "--priv", PRIV_HEX, "--bound-bits",
+                          "64", "--count", "4", "--out", fixture)
+            self.assertEqual(gen.returncode, 0, gen.stderr)
+            with open(fixture) as fh:
+                data = json.load(fh)
+            self.assertEqual(len(data["signatures"]), 4)
+            rec = run_cli("recover", "--in", fixture, "--bound-bits", "64",
+                          "--json")
+            self.assertEqual(rec.returncode, 0, rec.stdout + rec.stderr)
+            out = json.loads(rec.stdout)
+            self.assertTrue(out["found"])
+            self.assertTrue(out["verified"])
+            self.assertEqual(out["key"], PRIV_HEX)
+
     def test_generate_and_recover_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:
             fixture = str(Path(tmp) / "sigs.json")

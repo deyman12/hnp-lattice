@@ -103,6 +103,18 @@ class TestRecovery(unittest.TestCase):
                                    label="det", seed=43)
         self.assertNotEqual(a, c)
 
+    def test_signatures_without_seed_recover(self):
+        # Regression test for v1.0.1: the unseeded path used to crash
+        # with AttributeError because secrets.SystemRandom has no
+        # public randbelow method. The nonces must still be biased
+        # and the key must still recover and verify.
+        sigs = make_biased_signatures(PRIV, 4, 1 << 64,
+                                      label="noseed", seed=None)
+        self.assertEqual(len(sigs), 4)
+        d, _ = recover(sigs, 1 << 64)
+        self.assertEqual(d, PRIV)
+        self.assertTrue(verify_recovered_key(d, sigs))
+
     def test_signatures_verify_with_curve(self):
         # The synthetic signatures are genuine ECDSA signatures.
         from hnp_lattice.curve import ecdsa_verify, point_mul
